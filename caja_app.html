@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Caja</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: #2e2e2e;
+    --accent: #f0a500;
+    --accent2: #e05c00;
+    --text: #f0f0f0;
+    --text2: #888;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --blue: #3498db;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; color: var(--accent); letter-spacing: -0.5px; }
+  .header-info { display: flex; gap: 10px; align-items: center; }
+  .badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 12px; color: var(--text2); }
+  .badge span { color: var(--accent); font-weight: 600; }
+
+  /* LAYOUT */
+  .layout { display: grid; grid-template-columns: 1fr 380px; height: calc(100vh - 57px); }
+
+  /* LEFT - PRODUCTOS */
+  .left { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  
+  /* SEARCH */
+  .search-bar { position: relative; }
+  .search-bar input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px 10px 40px; color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s; }
+  .search-bar input:focus { border-color: var(--accent); }
+  .search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text2); font-size: 16px; }
+
+  /* CATEGORIAS */
+  .cats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cat-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 14px; font-size: 12px; color: var(--text2); cursor: pointer; transition: all 0.15s; white-space: nowrap; font-family: 'DM Sans', sans-serif; }
+  .cat-btn:hover, .cat-btn.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
+
+  /* PRODUCTOS GRID */
+  .productos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+  .prod-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; cursor: pointer; transition: all 0.15s; }
+  .prod-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .prod-card:active { transform: scale(0.97); }
+  .prod-name { font-size: 12px; font-weight: 500; line-height: 1.3; margin-bottom: 8px; color: var(--text); }
+  .prod-price { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--accent); }
+
+  /* RIGHT - FACTURA */
+  .right { background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; }
+  
+  /* FORM HEADER */
+  .form-header { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .form-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 10px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  select, input[type="text"], input[type="number"] {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; color: var(--text); font-size: 12px; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  label { font-size: 10px; color: var(--text2); margin-bottom: 3px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ITEMS */
+  .items-section { flex: 1; overflow-y: auto; padding: 12px 16px; }
+  .items-title { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+  .item-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .item-name { flex: 1; font-size: 12px; line-height: 1.3; }
+  .item-qty { display: flex; align-items: center; gap: 6px; }
+  .qty-btn { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.1s; }
+  .qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .qty-num { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; min-width: 20px; text-align: center; }
+  .item-subtotal { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; color: var(--accent); min-width: 70px; text-align: right; }
+  .item-del { color: var(--text2); cursor: pointer; font-size: 16px; padding: 2px 4px; border-radius: 4px; transition: all 0.1s; }
+  .item-del:hover { color: var(--red); }
+  .empty-msg { text-align: center; color: var(--text2); font-size: 13px; padding: 30px 0; }
+
+  /* PRECIO PERSONALIZADO */
+  .precio-custom { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .precio-custom input { width: 80px; padding: 4px 8px; font-size: 11px; }
+  .precio-custom label { font-size: 10px; color: var(--text2); margin: 0; }
+
+  /* FOOTER */
+  .footer { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .total-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .total-label { font-size: 13px; color: var(--text2); }
+  .total-amount { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--accent); }
+
+  /* PAGO */
+  .pago-section { margin-bottom: 10px; }
+  .pago-row { display: grid; grid-template-columns: 1fr 120px; gap: 8px; margin-bottom: 6px; align-items: end; }
+  .add-pago { background: none; border: 1px dashed var(--border); border-radius: 8px; padding: 6px; color: var(--text2); font-size: 12px; cursor: pointer; width: 100%; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+  .add-pago:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* BOTONES */
+  .btn-guardar { width: 100%; padding: 13px; background: var(--accent); border: none; border-radius: 10px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; color: #000; cursor: pointer; transition: all 0.15s; letter-spacing: 0.3px; }
+  .btn-guardar:hover { background: #ffb800; transform: translateY(-1px); }
+  .btn-guardar:active { transform: scale(0.98); }
+  .btn-limpiar { width: 100%; padding: 8px; background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--text2); font-size: 12px; cursor: pointer; margin-top: 6px; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .btn-limpiar:hover { border-color: var(--red); color: var(--red); }
+
+  /* HISTORIAL */
+  .historial-btn { position: fixed; bottom: 20px; left: 20px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; font-size: 13px; cursor: pointer; color: var(--text2); display: flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+  .historial-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .hist-count { background: var(--accent); color: #000; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; }
+
+  /* MODAL HISTORIAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 200; backdrop-filter: blur(4px); }
+  .modal-overlay.open { display: flex; align-items: center; justify-content: center; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; width: 90%; max-width: 700px; max-height: 80vh; overflow-y: auto; padding: 20px; }
+  .modal-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; margin-bottom: 16px; display: flex; justify-content: space-between; }
+  .modal-close { cursor: pointer; color: var(--text2); font-size: 20px; }
+  .factura-hist { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .factura-hist-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .factura-hist-id { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; color: var(--accent); }
+  .factura-hist-meta { font-size: 11px; color: var(--text2); line-height: 1.6; }
+  .factura-hist-total { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; color: var(--green); }
+  .factura-hist-items { font-size: 11px; color: var(--text2); margin-top: 6px; border-top: 1px solid var(--border); padding-top: 6px; }
+  .export-btn { background: var(--green); border: none; border-radius: 8px; padding: 8px 16px; color: #000; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; margin-bottom: 12px; }
+
+  /* TOAST */
+  .toast { position: fixed; top: 70px; right: 20px; background: var(--green); color: #000; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 13px; z-index: 300; opacity: 0; transform: translateY(-10px); transition: all 0.3s; pointer-events: none; font-family: 'Syne', sans-serif; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    .right { max-height: 50vh; }
+    .productos-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">🍽 CAJA</div>
+  <div class="header-info">
+    <div class="badge">Fecha: <span id="fecha-display"></span></div>
+    <div class="badge">Facturas: <span id="total-facturas">0</span></div>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- IZQUIERDA: PRODUCTOS -->
+  <div class="left">
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search" placeholder="Buscar producto..." oninput="filtrarProductos()">
+    </div>
+    <div class="cats" id="categorias"></div>
+    <div class="productos-grid" id="productos-grid"></div>
+  </div>
+
+  <!-- DERECHA: FACTURA -->
+  <div class="right">
+    <div class="form-header">
+      <div class="form-title">Nueva Factura</div>
+      <div class="form-row">
+        <div>
+          <label>Fecha</label>
+          <input type="text" id="f-fecha" placeholder="hoy">
+        </div>
+        <div>
+          <label>Turno</label>
+          <select id="f-turno">
+            <option value="">— Turno —</option>
+            <option>Mañana</option>
+            <option>Noche</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Vendedor</label>
+          <select id="f-vendedor">
+            <option value="">— Vendedor —</option>
+            <option>Eugenia</option>
+            <option>Noelia</option>
+            <option>Jorge</option>
+            <option>Lucas</option>
+            <option>victoria</option>
+          </select>
+        </div>
+        <div>
+          <label>Tipo de Venta</label>
+          <select id="f-tipoventa">
+            <option value="">— Tipo —</option>
+            <option>Salón</option>
+            <option>Envío</option>
+            <option>Mostrador</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Cadete (si es Envío)</label>
+          <select id="f-cadete">
+            <option value="">— Cadete —</option>
+            <option>gaston</option>
+            <option>Jorge</option>
+            <option>Kevin</option>
+            <option>Retiro</option>
+            <option>Noe</option>
+            <option>Gabi</option>
+          </select>
+        </div>
+        <div>
+          <label>Nro. Factura (auto)</label>
+          <input type="text" id="f-nro" readonly style="color:var(--text2)">
+        </div>
+      </div>
+    </div>
+
+    <!-- ITEMS -->
+    <div class="items-section">
+      <div class="items-title">Productos en esta factura</div>
+      <div id="items-lista"><div class="empty-msg">Tocá un producto para agregarlo</div></div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+      <div class="total-row">
+        <span class="total-label">TOTAL</span>
+        <span class="total-amount" id="total-display">$0</span>
+      </div>
+
+      <div class="pago-section" id="pagos-section">
+        <div class="items-title">Forma de pago</div>
+        <div id="pagos-lista">
+          <div class="pago-row">
+            <div>
+              <label>Medio</label>
+              <select class="pago-medio">
+                <option value="">— Medio —</option>
+                <option>Efectivo</option>
+                <option>Transferencia</option>
+                <option>Cuenta Corriente</option>
+              </select>
+            </div>
+            <div>
+              <label>Importe</label>
+              <input type="number" class="pago-importe" placeholder="0">
+            </div>
+          </div>
+        </div>
+        <button class="add-pago" onclick="agregarPago()">+ Agregar otro medio de pago</button>
+      </div>
+
+      <button class="btn-guardar" onclick="guardarFactura()">✓ GUARDAR FACTURA</button>
+      <button class="btn-limpiar" onclick="limpiarFactura()">Limpiar / Nueva factura</button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORIAL BTN -->
+<button class="historial-btn" onclick="abrirHistorial()">
+  📋 Historial
+  <span class="hist-count" id="hist-count">0</span>
+</button>
+
+<!-- MODAL HISTORIAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="cerrarHistorial(event)">
+  <div class="modal">
+    <div class="modal-title">
+      Historial de Facturas
+      <span class="modal-close" onclick="cerrarHistorial()">✕</span>
+    </div>
+    <button class="export-btn" onclick="exportarCSV()">⬇ Exportar CSV</button>
+    <div id="historial-lista"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== DATOS ======
+const PRODUCTOS = [
+  {id:'P001',nombre:'Sand Mila Comun',precio:11000,cat:'Sándwiches'},
+  {id:'P002',nombre:'Sand Mila Especial',precio:12000,cat:'Sándwiches'},
+  {id:'P003',nombre:'Sand Mila Foodies',precio:12000,cat:'Sándwiches'},
+  {id:'P004',nombre:'SAND de Suprema comun',precio:11000,cat:'Sándwiches'},
+  {id:'P005',nombre:'SAND de Suprema Especial',precio:12000,cat:'Sándwiches'},
+  {id:'P006',nombre:'Lomito Comun',precio:12000,cat:'Sándwiches'},
+  {id:'P007',nombre:'Lomito Especial',precio:13000,cat:'Sándwiches'},
+  {id:'P008',nombre:'Lomito de Pollo comun',precio:12000,cat:'Sándwiches'},
+  {id:'P009',nombre:'Lomito de Pollo Especial',precio:13000,cat:'Sándwiches'},
+  {id:'P010',nombre:'Sand comun Pan Arabe',precio:13000,cat:'Sándwiches'},
+  {id:'P011',nombre:'Sand especial Pan Arabe',precio:14000,cat:'Sándwiches'},
+  {id:'P017',nombre:'Lomito comun pan arabe',precio:14000,cat:'Sándwiches'},
+  {id:'P018',nombre:'Lomito especial pan arabe',precio:15000,cat:'Sándwiches'},
+  {id:'P019',nombre:'Hamburguesa Comun',precio:12000,cat:'Hamburguesas'},
+  {id:'P020',nombre:'Hamburguesa Especial',precio:13000,cat:'Hamburguesas'},
+  {id:'P021',nombre:'Hamburguesa Americana',precio:13000,cat:'Hamburguesas'},
+  {id:'P022',nombre:'Hamburguesa Foodies',precio:13000,cat:'Hamburguesas'},
+  {id:'P023',nombre:'Hamburguesa Comun CASERA',precio:12000,cat:'Hamburguesas'},
+  {id:'P024',nombre:'Hamburguesa Especial CASERA',precio:13000,cat:'Hamburguesas'},
+  {id:'P025',nombre:'Hamburguesa Americana CASERA',precio:13000,cat:'Hamburguesas'},
+  {id:'P039',nombre:'Milanesa Clasica c/ Guarnicion',precio:12000,cat:'Milanesas'},
+  {id:'P040',nombre:'Milanesa Clasica p/ Compartir',precio:22000,cat:'Milanesas'},
+  {id:'P041',nombre:'Milanesa a Caballo c/ Guarnicion',precio:14000,cat:'Milanesas'},
+  {id:'P042',nombre:'Milanesa a Caballo p/ Compartir',precio:25000,cat:'Milanesas'},
+  {id:'P043',nombre:'Suprema clasica p/1',precio:12000,cat:'Milanesas'},
+  {id:'P044',nombre:'Suprema clasica p/2',precio:22000,cat:'Milanesas'},
+  {id:'P045',nombre:'Napolitana P/1',precio:17000,cat:'Milanesas'},
+  {id:'P046',nombre:'Napolitana P/ Compartir',precio:32000,cat:'Milanesas'},
+  {id:'P047',nombre:'Suprema Napo americana p/1',precio:17000,cat:'Milanesas'},
+  {id:'P048',nombre:'Suprema Napo americana p/compartir',precio:30000,cat:'Milanesas'},
+  {id:'P049',nombre:'Suprema Napo P/1',precio:16000,cat:'Milanesas'},
+  {id:'P050',nombre:'Suprema Napo P/Compartir',precio:30000,cat:'Milanesas'},
+  {id:'P051',nombre:'Matambre a la Pizza',precio:20000,cat:'Milanesas'},
+  {id:'P052',nombre:'Matambre 4 Quesos',precio:20000,cat:'Milanesas'},
+  {id:'P053',nombre:'Matambre al Roquefort',precio:20000,cat:'Milanesas'},
+  {id:'P054',nombre:'Matambre al Verdeo',precio:20000,cat:'Milanesas'},
+  {id:'P055',nombre:'Mexicano P/1 con Fritas',precio:17000,cat:'Milanesas'},
+  {id:'P056',nombre:'Mexicano P/ Compartir',precio:30000,cat:'Milanesas'},
+  {id:'P063',nombre:'Pizza Muzza',precio:16000,cat:'Pizzas'},
+  {id:'P064',nombre:'Pizza Especial',precio:18000,cat:'Pizzas'},
+  {id:'P065',nombre:'Pizza Fugazeta',precio:18000,cat:'Pizzas'},
+  {id:'P066',nombre:'Pizza Calabresa',precio:18000,cat:'Pizzas'},
+  {id:'P067',nombre:'Pizza Napolitana',precio:18000,cat:'Pizzas'},
+  {id:'P068',nombre:'Pizza Rucula/Jamon crudo',precio:18000,cat:'Pizzas'},
+  {id:'P069',nombre:'Pizza de Ternera',precio:18000,cat:'Pizzas'},
+  {id:'P070',nombre:'Pizza 4 Quesos',precio:18000,cat:'Pizzas'},
+  {id:'P071',nombre:'Pizza Roquefort',precio:18000,cat:'Pizzas'},
+  {id:'P085',nombre:'Media Pizza Muzza',precio:10000,cat:'Pizzas'},
+  {id:'P086',nombre:'Media Pizza Especial',precio:10000,cat:'Pizzas'},
+  {id:'P107',nombre:'Empanadas Pollo docena',precio:15000,cat:'Empanadas'},
+  {id:'P108',nombre:'Empanadas Jamon/Queso docena',precio:15000,cat:'Empanadas'},
+  {id:'P109',nombre:'Empanadas 4 Quesos docena',precio:15000,cat:'Empanadas'},
+  {id:'P114',nombre:'Empanadas Carne docena',precio:15000,cat:'Empanadas'},
+  {id:'P116',nombre:'Sfijas docena',precio:15000,cat:'Empanadas'},
+  {id:'P129',nombre:'Empanada Pollo unidad',precio:1500,cat:'Empanadas'},
+  {id:'P136',nombre:'Empanada Carne unidad',precio:1500,cat:'Empanadas'},
+  {id:'P138',nombre:'Sfija unidad',precio:1500,cat:'Empanadas'},
+  {id:'P152',nombre:'Tarta Jamon y Queso',precio:10000,cat:'Tartas'},
+  {id:'P153',nombre:'Tarta Ternera',precio:10000,cat:'Tartas'},
+  {id:'P154',nombre:'Tarta Pollo y Verduras',precio:10000,cat:'Tartas'},
+  {id:'P157',nombre:'Tarta Calabaza',precio:10000,cat:'Tartas'},
+  {id:'P163',nombre:'Bife de Pollo c/ Ensalada',precio:14000,cat:'Platos'},
+  {id:'P164',nombre:'Bife de Lomo c/ Ensalada',precio:15000,cat:'Platos'},
+  {id:'P166',nombre:'Parrilla Completa P/1',precio:25000,cat:'Platos'},
+  {id:'P167',nombre:'Parrilla Completa P/2',precio:45000,cat:'Platos'},
+  {id:'P168',nombre:'Tira de Asado p/1',precio:22000,cat:'Platos'},
+  {id:'P169',nombre:'Tira de Asado P/2',precio:38000,cat:'Platos'},
+  {id:'P170',nombre:'Entrañas c/ Guarnicion',precio:22000,cat:'Platos'},
+  {id:'P057',nombre:'Papas Rusticas',precio:5000,cat:'Guarniciones'},
+  {id:'P058',nombre:'Papas Gratinadas',precio:5500,cat:'Guarniciones'},
+  {id:'P059',nombre:'Papas Cheddar y Bacon',precio:6000,cat:'Guarniciones'},
+  {id:'P165',nombre:'Porcion Ensalada',precio:3500,cat:'Guarniciones'},
+  {id:'P027',nombre:'Agregado Carne Doble',precio:2500,cat:'Guarniciones'},
+  {id:'P028',nombre:'Agregado Cheddar y Carne',precio:4500,cat:'Guarniciones'},
+  {id:'P029',nombre:'Miga Jamon y Queso',precio:6000,cat:'Sándwiches'},
+  {id:'P031',nombre:'Miga Ternera y Queso',precio:7000,cat:'Sándwiches'},
+  {id:'P174',nombre:'Coca 1,5',precio:5000,cat:'Bebidas'},
+  {id:'P197',nombre:'Coca 2l descartable',precio:7000,cat:'Bebidas'},
+  {id:'P196',nombre:'Coca 3l',precio:9000,cat:'Bebidas'},
+  {id:'P177',nombre:'Coca 220 lata',precio:1800,cat:'Bebidas'},
+  {id:'P180',nombre:'Coca 350 vidrio',precio:2000,cat:'Bebidas'},
+  {id:'P187',nombre:'Coca 600',precio:2500,cat:'Bebidas'},
+  {id:'P175',nombre:'Sprite 220 lata',precio:1800,cat:'Bebidas'},
+  {id:'P178',nombre:'Sprite 350 vidrio',precio:2000,cat:'Bebidas'},
+  {id:'P176',nombre:'Fanta 220 lata',precio:1800,cat:'Bebidas'},
+  {id:'P179',nombre:'Fanta 350 vidrio',precio:2000,cat:'Bebidas'},
+  {id:'P236',nombre:'Salta rubia lata',precio:3500,cat:'Bebidas'},
+  {id:'P239',nombre:'Quilmes lata',precio:3500,cat:'Bebidas'},
+  {id:'P243',nombre:'Heineken lata',precio:4000,cat:'Bebidas'},
+  {id:'P248',nombre:'Cerveza Norte 1l',precio:6000,cat:'Bebidas'},
+  {id:'P262',nombre:'Agua 500',precio:1500,cat:'Bebidas'},
+  {id:'P227',nombre:'Agua Saborizada MIX 1,5',precio:2000,cat:'Bebidas'},
+  {id:'P259',nombre:'Limonada 1l',precio:4500,cat:'Bebidas'},
+  {id:'P062',nombre:'ENVIO',precio:1500,cat:'Otros'},
+  {id:'P298',nombre:'CUBIERTOS',precio:500,cat:'Otros'},
+  {id:'P061',nombre:'Agregados',precio:2000,cat:'Otros'},
+  // MENUS
+  {id:'P284',nombre:'Menu Lampreados',precio:11000,cat:'Menús'},
+  {id:'P285',nombre:'Menu Hamburguesa',precio:11000,cat:'Menús'},
+  {id:'P286',nombre:'Menu Bombas de Queso',precio:11000,cat:'Menús'},
+  {id:'P264',nombre:'Menu Merluza',precio:11000,cat:'Menús'},
+  {id:'P265',nombre:'Menu Pastel de Papas',precio:11000,cat:'Menús'},
+  {id:'P266',nombre:'Menu Guiso de Lentejas',precio:11000,cat:'Menús'},
+  {id:'P271',nombre:'Menu Canelones',precio:11000,cat:'Menús'},
+  {id:'P276',nombre:'Menu Pan de Carne',precio:11000,cat:'Menús'},
+  {id:'P278',nombre:'Menu Suprema',precio:11000,cat:'Menús'},
+  {id:'P280',nombre:'Menu Albondigas',precio:11000,cat:'Menús'},
+  {id:'P283',nombre:'Menu Pata Muslo Portuguesa',precio:11000,cat:'Menús'},
+  {id:'P287',nombre:'Menu Tortilla de Papa',precio:11000,cat:'Menús'},
+  {id:'P292',nombre:'Menu Pollo Portuguesa',precio:11000,cat:'Menús'},
+  {id:'P294',nombre:'Menu Wraps Carne',precio:11000,cat:'Menús'},
+  {id:'P295',nombre:'Menu Wraps Pollo',precio:11000,cat:'Menús'},
+  {id:'P296',nombre:'Menu Bife a la Criolla',precio:11000,cat:'Menús'},
+  {id:'P275',nombre:'Menu Pollo Entero',precio:25000,cat:'Menús'},
+];
+
+const CATEGORIAS = ['Todos', 'Sándwiches', 'Hamburguesas', 'Milanesas', 'Pizzas', 'Empanadas', 'Tartas', 'Platos', 'Menús', 'Guarniciones', 'Bebidas', 'Otros'];
+
+// ====== ESTADO ======
+let items = [];
+let facturas = [];
+let catActiva = 'Todos';
+let nroFactura = generarNro();
+
+function generarNro() {
+  const d = new Date();
+  return `F-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(facturas.length+1).padStart(3,'0')}`;
+}
+
+// ====== INIT ======
+window.onload = () => {
+  const hoy = new Date().toLocaleDateString('es-AR');
+  document.getElementById('fecha-display').textContent = hoy;
+  document.getElementById('f-fecha').value = hoy;
+  document.getElementById('f-nro').value = nroFactura;
+  renderCategorias();
+  renderProductos();
+  cargarStorage();
+};
+
+function renderCategorias() {
+  const el = document.getElementById('categorias');
+  el.innerHTML = CATEGORIAS.map(c =>
+    `<button class="cat-btn ${c === catActiva ? 'active' : ''}" onclick="setCat('${c}')">${c}</button>`
+  ).join('');
+}
+
+function setCat(cat) {
+  catActiva = cat;
+  renderCategorias();
+  renderProductos();
+}
+
+function filtrarProductos() {
+  renderProductos();
+}
+
+function renderProductos() {
+  const q = document.getElementById('search').value.toLowerCase();
+  let prods = PRODUCTOS;
+  if (catActiva !== 'Todos') prods = prods.filter(p => p.cat === catActiva);
+  if (q) prods = prods.filter(p => p.nombre.toLowerCase().includes(q));
+
+  document.getElementById('productos-grid').innerHTML = prods.map(p => `
+    <div class="prod-card" onclick="agregarItem('${p.id}')">
+      <div class="prod-name">${p.nombre}</div>
+      <div class="prod-price">$${p.precio.toLocaleString('es-AR')}</div>
+    </div>
+  `).join('') || '<div style="color:var(--text2);font-size:13px;padding:20px;grid-column:1/-1">Sin resultados</div>';
+}
+
+// ====== ITEMS ======
+function agregarItem(id) {
+  const prod = PRODUCTOS.find(p => p.id === id);
+  const exist = items.find(i => i.id === id);
+  if (exist) {
+    exist.qty++;
+    exist.subtotal = exist.qty * exist.precio;
+  } else {
+    items.push({ id, nombre: prod.nombre, precio: prod.precio, qty: 1, subtotal: prod.precio, precioCustom: null });
+  }
+  renderItems();
+}
+
+function cambiarQty(id, delta) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) {
+    items = items.filter(i => i.id !== id);
+  } else {
+    item.subtotal = item.qty * (item.precioCustom || item.precio);
+  }
+  renderItems();
+}
+
+function eliminarItem(id) {
+  items = items.filter(i => i.id !== id);
+  renderItems();
+}
+
+function actualizarPrecio(id, val) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  item.precioCustom = val ? parseInt(val) : null;
+  item.subtotal = item.qty * (item.precioCustom || item.precio);
+  renderItems();
+}
+
+function renderItems() {
+  const el = document.getElementById('items-lista');
+  if (!items.length) {
+    el.innerHTML = '<div class="empty-msg">Tocá un producto para agregarlo</div>';
+    document.getElementById('total-display').textContent = '$0';
+    return;
+  }
+  el.innerHTML = items.map(item => `
+    <div class="item-row">
+      <div style="flex:1">
+        <div class="item-name">${item.nombre}</div>
+        <div class="precio-custom">
+          <label>Precio:</label>
+          <input type="number" class="precio-custom" value="${item.precioCustom || item.precio}" 
+            onchange="actualizarPrecio('${item.id}', this.value)" style="width:90px;padding:3px 6px;font-size:11px">
+        </div>
+      </div>
+      <div class="item-qty">
+        <button class="qty-btn" onclick="cambiarQty('${item.id}', -1)">−</button>
+        <span class="qty-num">${item.qty}</span>
+        <button class="qty-btn" onclick="cambiarQty('${item.id}', 1)">+</button>
+      </div>
+      <div class="item-subtotal">$${item.subtotal.toLocaleString('es-AR')}</div>
+      <span class="item-del" onclick="eliminarItem('${item.id}')">✕</span>
+    </div>
+  `).join('');
+
+  const total = items.reduce((s, i) => s + i.subtotal, 0);
+  document.getElementById('total-display').textContent = '$' + total.toLocaleString('es-AR');
+}
+
+// ====== PAGOS ======
+function agregarPago() {
+  const div = document.createElement('div');
+  div.className = 'pago-row';
+  div.innerHTML = `
+    <div>
+      <label>Medio</label>
+      <select class="pago-medio">
+        <option value="">— Medio —</option>
+        <option>Efectivo</option>
+        <option>Transferencia</option>
+        <option>Cuenta Corriente</option>
+      </select>
+    </div>
+    <div>
+      <label>Importe</label>
+      <input type="number" class="pago-importe" placeholder="0">
+    </div>
+  `;
+  document.getElementById('pagos-lista').appendChild(div);
+}
+
+// ====== GUARDAR ======
+async function guardarFactura() {
+  if (!items.length) { showToast('Agregá al menos un producto', '#e74c3c'); return; }
+  const turno = document.getElementById('f-turno').value;
+  const vendedor = document.getElementById('f-vendedor').value;
+  if (!turno || !vendedor) { showToast('Completá turno y vendedor', '#e74c3c'); return; }
+
+  const pagos = [];
+  document.querySelectorAll('.pago-row').forEach(row => {
+    const medio = row.querySelector('.pago-medio').value;
+    const imp = parseInt(row.querySelector('.pago-importe').value) || 0;
+    if (medio && imp) pagos.push({ medio, importe: imp });
+  });
+
+  const total = items.reduce((s, i) => s + i.subtotal, 0);
+  const factura = {
+    nro: nroFactura,
+    fecha: document.getElementById('f-fecha').value,
+    turno,
+    vendedor: document.getElementById('f-vendedor').value,
+    cadete: document.getElementById('f-cadete').value,
+    tipoVenta: document.getElementById('f-tipoventa').value,
+    items: [...items],
+    pagos,
+    total,
+    hora: new Date().toLocaleTimeString('es-AR')
+  };
+
+  facturas.push(factura);
+  guardarStorage();
+
+  document.getElementById('total-facturas').textContent = facturas.length;
+  document.getElementById('hist-count').textContent = facturas.length;
+
+  showToast(`✓ Factura ${nroFactura} guardada — $${total.toLocaleString('es-AR')}`);
+  limpiarFactura();
+}
+
+function limpiarFactura() {
+  items = [];
+  nroFactura = generarNro();
+  document.getElementById('f-nro').value = nroFactura;
+  document.getElementById('f-turno').value = '';
+  document.getElementById('f-vendedor').value = '';
+  document.getElementById('f-cadete').value = '';
+  document.getElementById('f-tipoventa').value = '';
+  document.getElementById('pagos-lista').innerHTML = `
+    <div class="pago-row">
+      <div><label>Medio</label><select class="pago-medio"><option value="">— Medio —</option><option>Efectivo</option><option>Transferencia</option><option>Cuenta Corriente</option></select></div>
+      <div><label>Importe</label><input type="number" class="pago-importe" placeholder="0"></div>
+    </div>`;
+  renderItems();
+}
+
+// ====== HISTORIAL ======
+function abrirHistorial() {
+  renderHistorial();
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function cerrarHistorial(e) {
+  if (!e || e.target === document.getElementById('modal-overlay')) {
+    document.getElementById('modal-overlay').classList.remove('open');
+  }
+}
+
+function renderHistorial() {
+  const el = document.getElementById('historial-lista');
+  if (!facturas.length) { el.innerHTML = '<div style="color:var(--text2);text-align:center;padding:20px">Sin facturas guardadas</div>'; return; }
+  el.innerHTML = [...facturas].reverse().map(f => `
+    <div class="factura-hist">
+      <div class="factura-hist-header">
+        <div>
+          <div class="factura-hist-id">${f.nro}</div>
+          <div class="factura-hist-meta">
+            📅 ${f.fecha} ${f.hora} &nbsp;|&nbsp; 🕐 ${f.turno}<br>
+            👤 ${f.vendedor} &nbsp;|&nbsp; 🏪 ${f.tipoVenta || '—'}${f.cadete ? ' &nbsp;|&nbsp; 🛵 ' + f.cadete : ''}
+          </div>
+        </div>
+        <div class="factura-hist-total">$${f.total.toLocaleString('es-AR')}</div>
+      </div>
+      <div class="factura-hist-items">
+        ${f.items.map(i => `${i.qty}x ${i.nombre} — $${i.subtotal.toLocaleString('es-AR')}`).join('<br>')}
+        ${f.pagos.length ? '<br><b>Pago:</b> ' + f.pagos.map(p => `${p.medio}: $${p.importe.toLocaleString('es-AR')}`).join(' + ') : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ====== EXPORT CSV ======
+function exportarCSV() {
+  if (!facturas.length) { showToast('Sin facturas para exportar', '#e74c3c'); return; }
+  
+  let csv = 'Nro Factura,Fecha,Hora,Turno,Vendedor,Cadete,Tipo Venta,Producto,Cantidad,Precio Unit,Subtotal,Medio Pago 1,Importe 1,Medio Pago 2,Importe 2,Total Factura\n';
+  facturas.forEach(f => {
+    f.items.forEach((item, idx) => {
+      const p1 = f.pagos[0] || {};
+      const p2 = f.pagos[1] || {};
+      csv += `${f.nro},${f.fecha},${f.hora},${f.turno},${f.vendedor},${f.cadete||''},${f.tipoVenta||''},` +
+             `"${item.nombre}",${item.qty},${item.precioCustom||item.precio},${item.subtotal},` +
+             `${p1.medio||''},${p1.importe||''},${p2.medio||''},${p2.importe||''},` +
+             `${idx===0 ? f.total : ''}\n`;
+    });
+  });
+
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `facturas_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  showToast('CSV exportado correctamente');
+}
+
+// ====== STORAGE ======
+function guardarStorage() {
+  try { localStorage.setItem('facturas_caja', JSON.stringify(facturas)); } catch(e) {}
+}
+
+function cargarStorage() {
+  try {
+    const data = localStorage.getItem('facturas_caja');
+    if (data) {
+      facturas = JSON.parse(data);
+      document.getElementById('total-facturas').textContent = facturas.length;
+      document.getElementById('hist-count').textContent = facturas.length;
+    }
+  } catch(e) {}
+  nroFactura = generarNro();
+  document.getElementById('f-nro').value = nroFactura;
+}
+
+// ====== TOAST ======
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color || 'var(--green)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
